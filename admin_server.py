@@ -7,11 +7,28 @@ from typing import Any, Dict, List, Tuple
 from urllib.parse import parse_qs, urlparse
 import threading
 
-DB_PATH = os.environ.get("ADMIN_DB_PATH", "/data/admin_history.db")
+
+def resolve_db_path() -> str:
+    env_path = (os.environ.get("ADMIN_DB_PATH") or "").strip()
+    candidates = [p for p in [env_path, "/data/admin_history.db", "./data/admin_history.db", "./admin_history.db"] if p]
+    for path in candidates:
+        parent = os.path.dirname(path) or "."
+        try:
+            os.makedirs(parent, exist_ok=True)
+            test_file = os.path.join(parent, ".write_test")
+            with open(test_file, "w", encoding="utf-8") as f:
+                f.write("ok")
+            os.remove(test_file)
+            return path
+        except OSError:
+            continue
+    return "admin_history.db"
+
+
+DB_PATH = resolve_db_path()
 ADMIN_KEY = os.environ.get("ADMIN_KEY", "admin123")
 PORT = int(os.environ.get("PORT", "10000"))
 
-os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
 db_lock = threading.Lock()
 
 
@@ -500,7 +517,7 @@ class AdminHandler(BaseHTTPRequestHandler):
 
 def main() -> None:
     server = ThreadingHTTPServer(("0.0.0.0", PORT), AdminHandler)
-    print(f"Admin server listening on 0.0.0.0:{PORT}")
+    print(f"Admin server listening on 0.0.0.0:{PORT} | DB: {DB_PATH}")
     server.serve_forever()
 
 

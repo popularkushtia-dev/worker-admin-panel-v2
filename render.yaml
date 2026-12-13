@@ -1,10 +1,6 @@
 services:
   - type: web
-    name: worker-admin-panel
+    name: worker-admin-panel-v2
     runtime: python
     buildCommand: pip install -r requirements.txt
     startCommand: python admin_server.py
-    disk:
-      name: admin-data
-      mountPath: /data
-      sizeGB: 1
